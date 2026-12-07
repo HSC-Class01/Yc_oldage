@@ -60,6 +60,7 @@
   function renderHistory(){
     $("chatLog").innerHTML="";
     history.forEach(m=>{const el=document.createElement("div");el.className="chat-msg "+(m.role==="user"?"user":"bot");el.textContent=m.content;$("chatLog").appendChild(el);});
+    if(!history.length){const welcome=document.createElement("div");welcome.className="chat-msg bot";welcome.textContent="안녕! 지역별 고령화와 의료 인프라 통계를 함께 살펴보자. 궁금한 내용을 편하게 물어봐.";$("chatLog").appendChild(welcome);}
     $("chatLog").scrollTop=$("chatLog").scrollHeight;
   }
   function reply(q){
