@@ -2,7 +2,7 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const KEY="yc_oldage_gemini_chat_v1";
-const API="https://yc-oldage-gemini-n3ivowj72-hallym-sacred-heart-university.vercel.app/api/chat";
+const API="https://yc-oldage-gemini.vercel.app/api/chat";
 let messages=[];try{messages=JSON.parse(localStorage.getItem(KEY)||"[]");}catch(_){}
 const log=$("chatLog"),input=$("chatInput"),sendButton=$("chatSend"),status=document.querySelector(".ai-status");
 if(!log||!input||!sendButton)return;
