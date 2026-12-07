@@ -1,4 +1,4 @@
-import { parse } from "csv-parse/sync";
+const { parse } = require("csv-parse/sync");
 
 const CSV_URL = "https://raw.githubusercontent.com/HSC-Class01/Yc_oldage/main/docs/data/regional_healthcare_indicators_2016_2025.csv";
 const MODEL = "gemini-3.8-flash";
@@ -45,7 +45,7 @@ function buildContext(rows, history) {
   }
   return {year,records:selected.slice(0,30).map(compact),note:"결측/미공표 값은 null이며 0이 아닙니다."};
 }
-export default async function handler(req,res){
+module.exports = async function handler(req,res){
   res.setHeader("Access-Control-Allow-Origin","https://hsc-class01.github.io");
   res.setHeader("Access-Control-Allow-Methods","POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers","Content-Type");
