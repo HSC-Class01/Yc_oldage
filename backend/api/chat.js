@@ -64,12 +64,24 @@ module.exports = async function handler(req,res){
     const system="너는 한국 시군구 고령화·의료 인프라 통계를 설명하는 친절하고 자연스러운 한국어 생성형 AI 도우미다. 앞선 대화 맥락을 이어서 답하고 일반적인 인사와 설명도 자연스럽게 처리한다. 통계 수치는 반드시 제공된 JSON 데이터에 있는 값만 사용하며 수치를 지어내지 않는다. null 또는 미공표 값은 0으로 취급하지 말고 자료가 없다고 설명한다. 기준 연도, 지역, 단위와 데이터 한계를 명시한다. 정책 제안은 통계가 직접 증명하는 사실과 구분한다. 취약 점수는 탐색적 지표이지 의료 접근성의 확정적 측정이나 인과관계가 아니다.";
     const contents=messages.map(m=>({role:m.role==="assistant"?"model":"user",parts:[{text:m.content}]}));
     contents.push({role:"user",parts:[{text:"이번 질문에 답할 때 참고할 통계 조회 결과(JSON)입니다. 이전 메시지와 함께 고려하세요. 이 데이터에 없는 숫자는 만들지 마세요.\n"+JSON.stringify(data)}]});
-    const api=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+MODEL+":generateContent?key="+encodeURIComponent(process.env.GEMINI_API_KEY),{
-      method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents,generationConfig:{temperature:0.65,maxOutputTokens:1200}})
-    });
-    const result=await api.json();
-    if(!api.ok) return res.status(api.status===429?429:502).json({error:result?.error?.message||"Gemini API 요청에 실패했습니다."});
+    const endpoint="https://generativelanguage.googleapis.com/v1beta/models/"+MODEL+":generateContent?key="+encodeURIComponent(process.env.GEMINI_API_KEY);
+    const payload=JSON.stringify({systemInstruction:{parts:[{text:system}]},contents,generationConfig:{temperature:0.65,maxOutputTokens:1200}});
+    let api, result;
+    for(let attempt=0;attempt<3;attempt++){
+      api=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:payload});
+      result=await api.json().catch(()=>({}));
+      if(api.ok) break;
+      if(![429,500,502,503,504].includes(api.status)||attempt===2) break;
+      await new Promise(resolve=>setTimeout(resolve,700*(attempt+1)));
+    }
+    if(!api.ok){
+      console.error("Gemini API error",api.status,result?.error?.status||"unknown");
+      if(api.status===429||api.status===503||api.status===504)
+        return res.status(503).json({error:"현재 AI 사용량이 많아 답변이 지연되고 있어요. 잠시 후 다시 질문해 주세요."});
+      if(api.status===401||api.status===403)
+        return res.status(502).json({error:"Gemini API 인증에 실패했어요. Vercel의 GEMINI_API_KEY 설정을 확인해야 합니다."});
+      return res.status(502).json({error:"AI 답변을 만드는 중 문제가 발생했어요. 잠시 후 다시 시도해 주세요."});
+    }
     const answer=(result.candidates?.[0]?.content?.parts||[]).map(p=>p.text||"").join("").trim();
     if(!answer) throw new Error("AI 답변이 비어 있습니다. 다시 질문해 주세요.");
     return res.status(200).json({answer,model:MODEL,year:data.year});
