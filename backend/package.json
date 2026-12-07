@@ -1,0 +1,7 @@
+{
+  "name": "yc-oldage-gemini-backend",
+  "private": true,
+  "version": "1.0.0",
+  "engines": { "node": ">=20" },
+  "dependencies": { "csv-parse": "^5.6.0" }
+}
