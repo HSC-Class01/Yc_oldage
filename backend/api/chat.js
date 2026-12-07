@@ -11,7 +11,7 @@ async function loadRows(){
   try{
     const response=await fetch(CSV_URL,{signal:controller.signal,cache:"no-store"});
     if(!response.ok) throw new Error("통계 CSV를 불러오지 못했습니다.");
-    const parsed=parse((await response.text()).replace(/^\\uFEFF/,""),{columns:true,skip_empty_lines:true,bom:true});
+    const parsed=parse(await response.text(),{columns:true,skip_empty_lines:true,bom:true});
     cachedRows=parsed;cachedAt=Date.now();return parsed;
   } finally {clearTimeout(timer);}
 }
