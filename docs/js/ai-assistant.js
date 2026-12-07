@@ -1,5 +1,5 @@
 (() => {
-  const MODEL_ID = "Qwen2.5-1.5B-Instruct-q4f16_1-MLC";
+  let MODEL_ID = "Qwen2.5-1.5B-Instruct-q4f16_1-MLC";
   const HISTORY_KEY = "yc_oldage_webllm_chat_v1";
   const MAX_HISTORY = 12;
   let engine = null, loading = false, history = [];
@@ -14,7 +14,8 @@
   };
   history.forEach(m => { const item=document.createElement("div");item.className="chat-msg "+(m.role==="user"?"user":"bot");item.textContent=m.content;$("chatLog").appendChild(item); });
   $("chatLog").scrollTop=$("chatLog").scrollHeight;
-  const fmt=(v,d=2)=>v==null||!Number.isFinite(Number(v))?"미공표":Number(v).toLocaleString("ko-KR",{maximumFractionDigits:d});
+  const val=v=>v===null||v===undefined||v===""?null:Number(v);
+  const fmt=(v,d=2)=>val(v)===null||!Number.isFinite(val(v))?"미공표":val(v).toLocaleString("ko-KR",{maximumFractionDigits:d});
   const aliases=[["11",["서울","서울특별시"]],["26",["부산","부산광역시"]],["27",["대구","대구광역시"]],["28",["인천","인천광역시"]],["29",["광주","광주광역시"]],["30",["대전","대전광역시"]],["31",["울산","울산광역시"]],["36",["세종","세종특별자치시"]],["41",["경기","경기도"]],["43",["충북","충청북도"]],["44",["충남","충청남도"]],["46",["전남","전라남도"]],["47",["경북","경상북도"]],["48",["경남","경상남도"]],["50",["제주","제주특별자치도"]],["51",["강원","강원특별자치도"]],["52",["전북","전북특별자치도"]]];
   const pct=(rows,key,invert)=>{const vals=rows.map(r=>Number(r[key])).filter(Number.isFinite).sort((a,b)=>a-b);return v=>{if(!Number.isFinite(v)||!vals.length)return null;let lo=0,hi=vals.length;while(lo<hi){const mid=(lo+hi)>>1;if(vals[mid]<=v)lo=mid+1;else hi=mid;}const p=vals.length<=1?.5:(lo-1)/(vals.length-1);return invert?1-p:p;};};
   function evidence(question){
@@ -34,12 +35,12 @@
     } else {
       const metric=metrics.find(([label,key])=>key==="elderly_ratio_pct"?/고령화|고령인구 비율|노인 비율/.test(q):key==="institutions_per_10000_elderly"?/의료기관|의료 시설|기관 수/.test(q):key==="beds_per_1000"?/병상/.test(q)&&!/총 병상/.test(q):key==="total_beds"?/총 병상/.test(q):key==="total_population"?/전체 인구|인구 수/.test(q):/65세 이상 인구|고령 인구 수/.test(q));
       if(metric){
-        const low=/낮|부족|취약|하위|적은/.test(q), valid=rows.filter(r=>Number.isFinite(Number(r[metric[1]])));
+        const low=/낮|부족|취약|하위|적은/.test(q), valid=rows.filter(r=>Number.isFinite(val(r[metric[1]])));
         valid.sort((a,b)=>low?Number(a[metric[1]])-Number(b[metric[1]]):Number(b[metric[1]])-Number(a[metric[1]]));
         lines.push((prov?prov[1][0]:"전국")+" "+year+"년 "+metric[0]+" "+(low?"낮은":"높은")+" 순 12개:");
         valid.slice(0,12).forEach((r,i)=>lines.push((i+1)+". "+provinceOf(r)+" "+r.region_name+" — "+fmt(r[metric[1]])+metric[2]));
       } else {
-        const valid=rows.map(r=>Number(r.elderly_ratio_pct)).filter(Number.isFinite);
+        const valid=rows.map(r=>val(r.elderly_ratio_pct)).filter(Number.isFinite);
         lines.push("분석 범위 "+(prov?prov[1][0]:"전국")+" "+year+"년: "+rows.length+"개 지역, 평균 고령화율 "+fmt(valid.length?valid.reduce((a,b)=>a+b,0)/valid.length:null)+"%.");
       }
     }
@@ -47,7 +48,7 @@
       const complete=rows.filter(r=>["elderly_ratio_pct","institutions_per_10000_elderly","beds_per_1000"].every(k=>Number.isFinite(Number(r[k]))));
       if(complete.length){const e=pct(complete,"elderly_ratio_pct",false),h=pct(complete,"institutions_per_10000_elderly",true),b=pct(complete,"beds_per_1000",true);
         lines.push("종합 취약 후보 점수: 고령화율 40%, 의료기관 공급 30%, 병상 공급 30% 백분위 가중합. 탐색 지표이지 의료 접근성 확정판정이나 인과관계가 아님.");
-        complete.map(r=>({r,s:100*(.4*e(Number(r.elderly_ratio_pct))+.3*h(Number(r.institutions_per_10000_elderly))+.3*b(Number(r.beds_per_1000)))})).sort((a,b)=>b.s-a.s).slice(0,10).forEach((x,i)=>lines.push((i+1)+". "+provinceOf(x.r)+" "+x.r.region_name+" — "+fmt(x.s,1)+"점; 고령화 "+fmt(x.r.elderly_ratio_pct)+"%; 기관 "+fmt(x.r.institutions_per_10000_elderly)+"; 병상 "+fmt(x.r.beds_per_1000)));
+        complete.map(r=>({r,s:100*(.4*e(Number(r.elderly_ratio_pct))+.3*h(val(r.institutions_per_10000_elderly))+.3*b(val(r.beds_per_1000)))})).sort((a,b)=>b.s-a.s).slice(0,10).forEach((x,i)=>lines.push((i+1)+". "+provinceOf(x.r)+" "+x.r.region_name+" — "+fmt(x.s,1)+"점; 고령화 "+fmt(x.r.elderly_ratio_pct)+"%; 기관 "+fmt(x.r.institutions_per_10000_elderly)+"; 병상 "+fmt(x.r.beds_per_1000)));
       }
     }
     return lines.join("\n");
@@ -57,6 +58,7 @@
     try{
       if(!navigator.gpu)throw new Error("이 브라우저는 WebGPU를 지원하지 않아. 최신 Chrome 또는 Edge에서 하드웨어 가속을 확인해 줘.");
       const adapter=await navigator.gpu.requestAdapter();if(!adapter)throw new Error("사용 가능한 GPU를 찾지 못했어. 브라우저 하드웨어 가속을 켜 줘.");
+      MODEL_ID=adapter.features&&adapter.features.has("shader-f16")?"Qwen2.5-1.5B-Instruct-q4f16_1-MLC":"Qwen2.5-1.5B-Instruct-q4f32_1-MLC";
       status("WebLLM 라이브러리 불러오는 중…");
       const webllm=await import("https://esm.run/@mlc-ai/web-llm");
       status("한국어 AI 모델 다운로드 및 준비 중… 첫 실행은 시간이 걸려.");
@@ -78,7 +80,7 @@
     const bubble=addMessage("생각 중…","assistant",false);
     try{
       if(!engine)await loadModel();
-      const messages=[{role:"system",content:systemPrompt+"\n\n[통계 근거 데이터]\n"+evidence(q)},...history.slice(-8),{role:"user",content:q}];
+      const messages=[{role:"system",content:systemPrompt+"\n\n[통계 근거 데이터]\n"+evidence(q)},...history.slice(-8)];
       bubble.textContent="";
       const stream=await engine.chat.completions.create({messages,temperature:.65,top_p:.9,max_tokens:650,stream:true});
       let answer="";
