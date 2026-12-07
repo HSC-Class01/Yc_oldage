@@ -57,7 +57,20 @@
     if(engine||loading)return engine;loading=true;$("aiLoad").disabled=true;$("chatSend").disabled=true;$("aiProgress").style.display="block";status("WebGPU 지원 여부 확인 중…");
     try{
       if(!navigator.gpu)throw new Error("이 브라우저는 WebGPU를 지원하지 않아. 최신 Chrome 또는 Edge에서 하드웨어 가속을 확인해 줘.");
-      const adapter=await navigator.gpu.requestAdapter();if(!adapter)throw new Error("사용 가능한 GPU를 찾지 못했어. 브라우저 하드웨어 가속을 켜 줘.");
+      let adapter=null;
+      const adapterAttempts=[
+        {powerPreference:"high-performance"},
+        {powerPreference:"low-power"},
+        {}
+      ];
+      for(const options of adapterAttempts){
+        try{adapter=await navigator.gpu.requestAdapter(options);}catch(_){}
+        if(adapter)break;
+      }
+      if(!adapter){
+        throw new Error("Chrome은 WebGPU 기능을 표시하지만 GPU 어댑터를 실제로 열지 못했어. chrome://gpu의 WebGPU 가속 상태와는 별개로 드라이버/브라우저 정책에서 어댑터 요청이 차단됐을 수 있어. Chrome을 완전히 종료한 뒤 다시 열고, 그래도 안 되면 chrome://gpu 화면의 Problems Detected 내용을 확인해야 해.");
+      }
+      status("GPU 연결 확인 완료 · "+(adapter.info?.description||"GPU adapter")+" · AI 모델 준비 중…");
       MODEL_ID=adapter.features&&adapter.features.has("shader-f16")?"Qwen2.5-1.5B-Instruct-q4f16_1-MLC":"Qwen2.5-1.5B-Instruct-q4f32_1-MLC";
       status("WebLLM 라이브러리 불러오는 중…");
       const webllm=await import("https://esm.run/@mlc-ai/web-llm");
