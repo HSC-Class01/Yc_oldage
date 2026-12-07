@@ -25,11 +25,13 @@ jobs:
         run: pip install -r requirements.txt
       - name: Rebuild regional indicators from stored raw datasets
         run: python -m src.build_analysis
-      - name: Commit updated analysis
+      - name: Build annual regional healthcare report
+        run: python -m src.build_report
+      - name: Commit updated analysis and report
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f data/processed/regional_healthcare_indicators_2016_2025.csv data/processed/merge_audit.json docs/data/regional_healthcare_indicators_2016_2025.csv
+          git add -f data/processed/regional_healthcare_indicators_2016_2025.csv data/processed/merge_audit.json docs/data/regional_healthcare_indicators_2016_2025.csv reports/latest.md docs/report.html
           if git diff --cached --quiet; then
             echo "No analysis changes to commit."
           else
