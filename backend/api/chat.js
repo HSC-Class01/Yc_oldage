@@ -1,7 +1,7 @@
 import { parse } from "csv-parse/sync";
 
 const CSV_URL = "https://raw.githubusercontent.com/HSC-Class01/Yc_oldage/main/docs/data/regional_healthcare_indicators_2016_2025.csv";
-const MODEL = "gemini-2.5-flash";
+const MODEL = "gemini-3.8-flash";
 const PROVINCES = {"11":"서울특별시","26":"부산광역시","27":"대구광역시","28":"인천광역시","29":"광주광역시","30":"대전광역시","31":"울산광역시","36":"세종특별자치시","41":"경기도","43":"충청북도","44":"충청남도","46":"전라남도","47":"경상북도","48":"경상남도","50":"제주특별자치도","51":"강원특별자치도","52":"전북특별자치도"};
 const PROVINCE_CODES = {"서울":"11","부산":"26","대구":"27","인천":"28","광주":"29","대전":"30","울산":"31","세종":"36","경기":"41","충북":"43","충남":"44","전남":"46","경북":"47","경남":"48","제주":"50","강원":"51","전북":"52"};
 const METRICS = {
