@@ -29,7 +29,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f data/processed/regional_healthcare_indicators_2016_2025.csv data/processed/merge_audit.json
+          git add -f data/processed/regional_healthcare_indicators_2016_2025.csv data/processed/merge_audit.json docs/data/regional_healthcare_indicators_2016_2025.csv
           if git diff --cached --quiet; then
             echo "No analysis changes to commit."
           else
