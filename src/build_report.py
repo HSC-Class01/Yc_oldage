@@ -115,12 +115,12 @@ def main():
     bed_coverage = bed_mask.mean() * 100 if len(current) else 0
 
     # Year-over-year movers: deterioration means higher elderly ratio or lower supply.
-    movers = merged.dropna(subset=["elderly_ratio_pct_change"]).copy()
-    movers["elderly_increase"] = movers["elderly_ratio_pct_change"]
-    movers["facility_decline"] = -movers["institutions_per_10000_elderly_change"]
-    movers["beds_decline"] = -movers["beds_per_1000_change"]
-    movers["deterioration_signal"] = movers[["elderly_increase", "facility_decline", "beds_decline"]].mean(axis=1, skipna=True)
-    movers = movers.sort_values("deterioration_signal", ascending=False).head(10)
+    elderly_movers = merged.dropna(subset=["elderly_ratio_pct_change"]).sort_values(
+        "elderly_ratio_pct_change", ascending=False).head(10)
+    facility_movers = merged.dropna(subset=["institutions_per_10000_elderly_change"]).sort_values(
+        "institutions_per_10000_elderly_change", ascending=True).head(10)
+    bed_movers = merged.dropna(subset=["beds_per_1000_change"]).sort_values(
+        "beds_per_1000_change", ascending=True).head(10)
 
     # Regional spread (P90-P10) indicates dispersion, not inequity by itself.
     spread_rows = []
@@ -143,11 +143,13 @@ def main():
                   fmt(r["elderly_ratio_pct"]) + "%", fmt(r["institutions_per_10000_elderly"]),
                   fmt(r["beds_per_1000"]), r["main_factor"])
                  for i, (_, r) in enumerate(top_risk.iterrows(), 1)]
-    mover_rows = [(r["province"], r["region_name"],
-                   delta_fmt(r["elderly_ratio_pct_change"], "%p"),
-                   delta_fmt(r["institutions_per_10000_elderly_change"]),
-                   delta_fmt(r["beds_per_1000_change"]))
-                  for _, r in movers.iterrows()]
+    def change_rows(frame, metric):
+        return [(f"{r['province']} {r['region_name']}", delta_fmt(r[metric],
+                 "%p" if metric == "elderly_ratio_pct_change" else ""))
+                for _, r in frame.iterrows()]
+    elderly_change_rows = change_rows(elderly_movers, "elderly_ratio_pct_change")
+    facility_change_rows = change_rows(facility_movers, "institutions_per_10000_elderly_change")
+    bed_change_rows = change_rows(bed_movers, "beds_per_1000_change")
     generated = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
 
     lines = [
@@ -161,7 +163,12 @@ def main():
             ("인구 1천 명당 병상", fmt(bed_rate) + "개", "병상 자료 공표 지역의 총병상 ÷ 기준인구")]), "",
         "## 2. 전년 대비 변화", "",
         "아래 변화량은 동일 행정구역 코드를 기준으로 비교합니다. 의료기관 지표는 고령인구 1만 명당, 병상 지표는 인구 1천 명당 기준입니다.", "",
-        markdown_table(["지역", "고령화율 변화(%p)", "기관 공급 변화", "병상 공급 변화"], mover_rows), "",
+        "### 고령화율 상승 폭 상위 10개 지역", "",
+        markdown_table(["지역", "전년 대비 변화(%p)"], elderly_change_rows), "",
+        "### 고령인구 대비 의료기관 공급 감소 폭 상위 10개 지역", "",
+        markdown_table(["지역", "전년 대비 변화(개/노인 1만 명)"], facility_change_rows), "",
+        "### 인구 대비 병상 공급 감소 폭 상위 10개 지역", "",
+        markdown_table(["지역", "전년 대비 변화(개/인구 1천 명)"], bed_change_rows), "",
         "## 3. 지역 간 격차", "",
         "P90-P10은 지역 분포의 90백분위와 10백분위 차이입니다. 분포의 폭을 보여주는 기술통계이며, 그 자체가 의료 접근성 격차의 인과적 증거는 아닙니다.", "",
         markdown_table(["지표", "P10", "P90", "P90-P10", "단위", "공표 지역 수"], spread_rows), "",
@@ -196,10 +203,12 @@ def main():
     Path("reports/latest.md").write_text(markdown, encoding="utf-8")
 
     html_risk = html_table(["순위", "시도", "지역", "점수", "고령화율", "기관/1만 노인", "병상/천 명", "주요 신호"], risk_rows)
-    html_movers = html_table(["지역", "고령화율 변화(%p)", "기관 공급 변화", "병상 공급 변화"], mover_rows)
+    html_elderly_changes = html_table(["지역", "전년 대비 변화(%p)"], elderly_change_rows)
+    html_facility_changes = html_table(["지역", "전년 대비 변화(개/노인 1만 명)"], facility_change_rows)
+    html_bed_changes = html_table(["지역", "전년 대비 변화(개/인구 1천 명)"], bed_change_rows)
     html_spread = html_table(["지표", "P10", "P90", "P90-P10", "단위", "공표 지역 수"], spread_rows)
     html_province = html_table(["시도", "고령화율(%)", "기관/1만 노인", "병상/천 명", "지역 수"], province_rows)
-    doc = f"""<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{latest_year}년 의료 인프라 분석 보고서</title><style>body{{font-family:system-ui,'Noto Sans KR',sans-serif;max-width:1100px;margin:40px auto;padding:0 20px;color:#17243a;line-height:1.7}}h1,h2{{letter-spacing:-.03em}}.muted{{color:#718096}}table{{border-collapse:collapse;width:100%;font-size:13px;margin:12px 0 24px}}th,td{{padding:9px;border-bottom:1px solid #e6ebf2;text-align:left}}th{{background:#f4f7fb}}.note{{background:#fff9ec;padding:14px;border-radius:10px}}a{{color:#315efb}}</style></head><body><p class="muted">Regional Health Intelligence · {generated}</p><h1>{latest_year}년 전국 시군구 고령화·의료 인프라 분석</h1><p>비교 연도: {previous_year}년 대비 {latest_year}년 · 분석 지역 행: {len(current)}</p><h2>1. 전국 요약</h2><ul><li>고령인구 비율: {fmt(elderly_rate)}%</li><li>고령인구 1만 명당 의료기관: {fmt(facility_rate)}개</li><li>인구 1천 명당 병상: {fmt(bed_rate)}개</li></ul><h2>2. 전년 대비 변화</h2><p>동일 행정구역 코드 기준 변화량입니다.</p>{html_movers}<h2>3. 지역 간 격차</h2><p>P90-P10은 지역 분포의 폭을 나타내며 인과적 격차의 증거는 아닙니다.</p>{html_spread}<h3>시도별 요약</h3>{html_province}<h2>4. 취약 후보 TOP 10</h2><p>세 지표가 모두 공표된 지역만 포함합니다. 주요 신호는 점수 구성요인 중 기여가 큰 항목이지 인과관계가 아닙니다.</p>{html_risk}<h2>5. 데이터 커버리지</h2><ul><li>의료기관: {int(facility_mask.sum())}/{len(current)}개 ({facility_coverage:.1f}%)</li><li>병상: {int(bed_mask.sum())}/{len(current)}개 ({bed_coverage:.1f}%)</li></ul><h2>6. 해석상 한계</h2><div class="note"><p>미공표 값은 0이 아닙니다. 병상 통계가 시 단위로만 공표된 지역은 하위 구에 임의 배분하지 않았습니다. 의료기관·병상 수만으로 이동시간, 의료진 수, 진료 가능 과목, 응급의료 접근성을 모두 설명할 수 없습니다. 지표 간 상관이나 점수 기여는 인과관계를 뜻하지 않습니다.</p><p>의료기관 수는 매년 4분기, 인구·병상은 연간 통계이므로 기준 시점이 완전히 같지 않습니다. 지역명·행정구역 코드 변경과 공표 범위 차이가 비교에 영향을 줄 수 있습니다.</p></div><h2>데이터 출처</h2><p>KOSIS 101/DT_1B04006 · 354/DT_HIRA4B · 101/DT_1YL20971</p><p><a href="./index.html">대시보드로 돌아가기</a> · <a href="../reports/latest.md">Markdown 원문</a></p></body></html>"""
+    doc = f"""<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{latest_year}년 의료 인프라 분석 보고서</title><style>body{{font-family:system-ui,'Noto Sans KR',sans-serif;max-width:1100px;margin:40px auto;padding:0 20px;color:#17243a;line-height:1.7}}h1,h2{{letter-spacing:-.03em}}.muted{{color:#718096}}table{{border-collapse:collapse;width:100%;font-size:13px;margin:12px 0 24px}}th,td{{padding:9px;border-bottom:1px solid #e6ebf2;text-align:left}}th{{background:#f4f7fb}}.note{{background:#fff9ec;padding:14px;border-radius:10px}}a{{color:#315efb}}</style></head><body><p class="muted">Regional Health Intelligence · {generated}</p><h1>{latest_year}년 전국 시군구 고령화·의료 인프라 분석</h1><p>비교 연도: {previous_year}년 대비 {latest_year}년 · 분석 지역 행: {len(current)}</p><h2>1. 전국 요약</h2><ul><li>고령인구 비율: {fmt(elderly_rate)}%</li><li>고령인구 1만 명당 의료기관: {fmt(facility_rate)}개</li><li>인구 1천 명당 병상: {fmt(bed_rate)}개</li></ul><h2>2. 전년 대비 변화</h2><p>동일 행정구역 코드 기준이며, 서로 단위가 다른 지표의 변화량을 합산하지 않고 별도로 순위를 표시합니다.</p><h3>고령화율 상승 폭 상위 10개</h3>{html_elderly_changes}<h3>의료기관 공급 감소 폭 상위 10개</h3>{html_facility_changes}<h3>병상 공급 감소 폭 상위 10개</h3>{html_bed_changes}<h2>3. 지역 간 격차</h2><p>P90-P10은 지역 분포의 폭을 나타내며 인과적 격차의 증거는 아닙니다.</p>{html_spread}<h3>시도별 요약</h3>{html_province}<h2>4. 취약 후보 TOP 10</h2><p>세 지표가 모두 공표된 지역만 포함합니다. 주요 신호는 점수 구성요인 중 기여가 큰 항목이지 인과관계가 아닙니다.</p>{html_risk}<h2>5. 데이터 커버리지</h2><ul><li>의료기관: {int(facility_mask.sum())}/{len(current)}개 ({facility_coverage:.1f}%)</li><li>병상: {int(bed_mask.sum())}/{len(current)}개 ({bed_coverage:.1f}%)</li></ul><h2>6. 해석상 한계</h2><div class="note"><p>미공표 값은 0이 아닙니다. 병상 통계가 시 단위로만 공표된 지역은 하위 구에 임의 배분하지 않았습니다. 의료기관·병상 수만으로 이동시간, 의료진 수, 진료 가능 과목, 응급의료 접근성을 모두 설명할 수 없습니다. 지표 간 상관이나 점수 기여는 인과관계를 뜻하지 않습니다.</p><p>의료기관 수는 매년 4분기, 인구·병상은 연간 통계이므로 기준 시점이 완전히 같지 않습니다. 지역명·행정구역 코드 변경과 공표 범위 차이가 비교에 영향을 줄 수 있습니다.</p></div><h2>데이터 출처</h2><p>KOSIS 101/DT_1B04006 · 354/DT_HIRA4B · 101/DT_1YL20971</p><p><a href="./index.html">대시보드로 돌아가기</a> · <a href="../reports/latest.md">Markdown 원문</a></p></body></html>"""
     Path("docs/report.html").write_text(doc, encoding="utf-8")
     print(f"Built year-over-year regional report for {latest_year} vs {previous_year}")
 
