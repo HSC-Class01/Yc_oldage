@@ -17,7 +17,7 @@ const num = v => v === "" || v == null || !Number.isFinite(Number(v)) ? null : N
 const compact = r => ({
   시도:PROVINCES[String(r.region_prefix)] || String(r.region_prefix),
   시군구:r.region_name, 연도:Number(r.year),
-  전체인구:num(r.total_population), 65세이상인구:num(r.elderly_population),
+  전체인구:num(r.total_population), "65세이상인구":num(r.elderly_population),
   고령화율_pct:num(r.elderly_ratio_pct), 의료기관_총수:num(r["계"]),
   고령인구1만명당_의료기관:num(r.institutions_per_10000_elderly),
   총병상수:num(r.total_beds), 인구천명당_병상:num(r.beds_per_1000),
