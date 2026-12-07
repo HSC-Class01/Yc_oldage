@@ -53,60 +53,45 @@
     }
     return lines.join("\n");
   }
-  async function loadModel(){
-    if(engine||loading)return engine;loading=true;$("aiLoad").disabled=true;$("chatSend").disabled=true;$("aiProgress").style.display="block";status("WebGPU 지원 여부 확인 중…");
-    try{
-      if(!navigator.gpu)throw new Error("이 브라우저는 WebGPU를 지원하지 않아. 최신 Chrome 또는 Edge에서 하드웨어 가속을 확인해 줘.");
-      let adapter=null;
-      const adapterAttempts=[
-        {powerPreference:"high-performance"},
-        {powerPreference:"low-power"},
-        {}
-      ];
-      for(const options of adapterAttempts){
-        try{adapter=await navigator.gpu.requestAdapter(options);}catch(_){}
-        if(adapter)break;
-      }
-      if(!adapter){
-        throw new Error("Chrome은 WebGPU 기능을 표시하지만 GPU 어댑터를 실제로 열지 못했어. chrome://gpu의 WebGPU 가속 상태와는 별개로 드라이버/브라우저 정책에서 어댑터 요청이 차단됐을 수 있어. Chrome을 완전히 종료한 뒤 다시 열고, 그래도 안 되면 chrome://gpu 화면의 Problems Detected 내용을 확인해야 해.");
-      }
-      status("GPU 연결 확인 완료 · "+(adapter.info?.description||"GPU adapter")+" · AI 모델 준비 중…");
-      MODEL_ID=adapter.features&&adapter.features.has("shader-f16")?"Qwen2.5-1.5B-Instruct-q4f16_1-MLC":"Qwen2.5-1.5B-Instruct-q4f32_1-MLC";
-      status("WebLLM 라이브러리 불러오는 중…");
-      const webllm=await import("https://esm.run/@mlc-ai/web-llm");
-      status("한국어 AI 모델 다운로드 및 준비 중… 첫 실행은 시간이 걸려.");
-      engine=await webllm.CreateMLCEngine(MODEL_ID,{initProgressCallback:p=>{const n=Math.max(0,Math.min(100,Math.round((p.progress||0)*100)));$("aiProgressBar").style.width=n+"%";status(p.text||("AI 모델 준비 중 "+n+"%"));},context_window_size:4096});
-      $("aiProgressBar").style.width="100%";status("AI 준비 완료 · 이 브라우저에서 로컬 실행 중");$("aiLoad").textContent="AI 모델 준비 완료";$("chatSend").disabled=false;return engine;
-    }catch(e){status("모델 준비 실패: "+(e.message||String(e)));$("aiLoad").disabled=false;$("aiLoad").textContent="다시 모델 불러오기";throw e;}
-    finally{loading=false;}
+  
+  const CHAT_KEY = "yc_oldage_simple_chat_v1";
+  try { history = JSON.parse(localStorage.getItem(CHAT_KEY) || "[]"); } catch (_) { history = []; }
+  function saveChat(){history=history.slice(-20);try{localStorage.setItem(CHAT_KEY,JSON.stringify(history));}catch(_){}}
+  function renderHistory(){
+    $("chatLog").innerHTML="";
+    history.forEach(m=>{const el=document.createElement("div");el.className="chat-msg "+(m.role==="user"?"user":"bot");el.textContent=m.content;$("chatLog").appendChild(el);});
+    $("chatLog").scrollTop=$("chatLog").scrollHeight;
   }
-  const systemPrompt=[
-    "너는 한국의 시군구 고령화·의료 인프라를 분석하는 한국어 AI 연구 보조자다.",
-    "자연스럽고 친근하게 대화하고, 이전 대화의 맥락을 이해해 후속 질문에 답하라. 정해진 템플릿처럼 답하지 말고 질문 의도에 맞춰 설명하라.",
-    "제공된 통계 근거에 없는 수치·순위·연도별 사실을 만들지 마라. 수치에는 연도와 단위를 밝히고 근거가 부족하면 부족하다고 말하라.",
-    "결측/미공표는 0이 아니다. 의료기관은 고령인구 1만 명당, 병상은 인구 1천 명당 지표다.",
-    "종합 취약 점수는 고령화율 40%, 의료기관 30%, 병상 30% 백분위 가중합이며 탐색 지표이지 의료 접근성의 확정 판정이나 인과관계가 아니다.",
-    "일반적인 설명 질문에는 일반 지식으로 답하되 프로젝트 통계와 구분하라. 핵심부터 설명하고 과도하게 장황하지 않게 답하라."
-  ].join("\n");
-  async function send(q){
-    q=q.trim();if(!q||loading)return;addMessage(q,"user");$("chatInput").value="";$("chatSend").disabled=true;
-    const bubble=addMessage("생각 중…","assistant",false);
-    try{
-      if(!engine)await loadModel();
-      const messages=[{role:"system",content:systemPrompt+"\n\n[통계 근거 데이터]\n"+evidence(q)},...history.slice(-8)];
-      bubble.textContent="";
-      const stream=await engine.chat.completions.create({messages,temperature:.65,top_p:.9,max_tokens:650,stream:true});
-      let answer="";
-      for await(const part of stream){answer+=part.choices?.[0]?.delta?.content||"";bubble.textContent=answer||"답변 작성 중…";$("chatLog").scrollTop=$("chatLog").scrollHeight;}
-      if(!answer.trim())answer="답변을 만들지 못했어. 질문을 조금 바꿔 다시 시도해 준.";
-      bubble.textContent=answer.trim();history.push({role:"assistant",content:answer.trim()});saveHistory();
-    }catch(e){bubble.textContent="오류가 발생했어: "+(e.message||String(e));status("오류가 발생했어. AI 모델 상태를 확인해 줘.");}
-    finally{$("chatSend").disabled=!engine;$("chatInput").focus();}
+  function reply(q){
+    const t=q.toLowerCase().trim();
+    if(/^(안녕|안녕하세요|하이|hello|hi)/.test(t))return "안녕! 😊 지역별 고령화와 의료 인프라 통계를 같이 살펴보자. 궁금한 지역이나 지표를 편하게 물어봐.";
+    if(/고마워|감사/.test(t))return "천만에! 다른 지역이나 지표도 궁금하면 이어서 물어봐.";
+    if(/무엇을|뭘|어떤 질문|도움|사용법/.test(t))return "지역과 연도를 함께 말해주면 더 정확하게 찾아볼 수 있어. 예를 들면 ‘2025년 부산 고령화율 상위 지역’, ‘전국 병상 공급이 낮은 지역’, ‘강남구의 최근 변화’처럼 질문해 줘.";
+    if(/왜|이유|원인|해석|의미/.test(t))return "이 결과는 고령화율, 고령인구 1만 명당 의료기관 수, 인구 1천 명당 병상 수를 함께 살펴보는 방식이야. 고령화율이 높고 의료기관·병상 공급 지표가 낮으면 의료 인프라 취약 후보로 볼 수 있어. 다만 이 점수는 탐색용 지표라 실제 의료 접근성이나 원인을 확정하는 것은 아니야. 어떤 지역의 결과를 말하는지 알려주면 해당 수치를 기준으로 더 구체적으로 설명할게.";
+    const raw=evidence(q);
+    const lines=raw.split("\n");
+    const dataLines=lines.filter(x=>/^\d+\./.test(x));
+    const header=lines.filter(x=>/기준 연도:|분석 범위|상위 12개|종합 취약 후보 점수/.test(x));
+    if(dataLines.length){
+      return "좋아, 저장된 통계에서 확인해 봤어.\n\n"+header.join("\n")+"\n\n"+dataLines.slice(0,10).join("\n")+"\n\n원하면 특정 지역을 골라서 고령화율·의료기관·병상 지표를 더 자세히 비교해 줄게.";
+    }
+    if(/고령|노인|의료|병상|인구|취약|지역|시군구|통계|비교|분석/.test(t)){
+      return "질문을 확인했어.\n\n"+raw+"\n\n특정 지역을 비교하고 싶다면 지역명과 기준연도를 함께 알려줘. 예: ‘2025년 강남구와 서초구를 비교해줘’.";
+    }
+    return "그 이야기도 좋아! 나는 현재 대시보드에 저장된 고령화·의료 인프라 통계를 중심으로 도와줄 수 있어. 지역, 고령화율, 의료기관, 병상 수 중 궁금한 내용을 편하게 물어봐.";
   }
-  $("aiLoad").addEventListener("click",()=>loadModel().catch(()=>{}));
+  function send(q){
+    q=q.trim();if(!q)return;
+    history.push({role:"user",content:q});
+    const answer=reply(q);
+    history.push({role:"assistant",content:answer});
+    saveChat();renderHistory();$("chatInput").value="";$("chatInput").focus();
+  }
+  $("chatSend").disabled=false;
   $("chatSend").addEventListener("click",()=>send($("chatInput").value));
-  $("chatInput").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send($("chatInput").value);}});
+  $("chatInput").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();send($("chatInput").value);}});
   document.querySelectorAll(".suggestions button").forEach(b=>b.addEventListener("click",()=>send(b.dataset.q)));
-  $("chatClear").addEventListener("click",()=>{history=[];try{localStorage.removeItem(HISTORY_KEY);}catch(_){};$("chatLog").innerHTML="";addMessage("대화 기록을 초기화했어. 새 질문을 해 줘.","assistant",false);});
-  status("AI 모델을 아직 불러오지 않았어. 아래 버튼을 눌러 최초 다운로드를 시작해 줘.");
+  $("chatClear").addEventListener("click",()=>{history=[];saveChat();renderHistory();});
+  renderHistory();
+
 })();
