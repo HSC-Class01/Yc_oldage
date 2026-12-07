@@ -1,5 +1,12 @@
 # 전국 시군구 고령화·의료 인프라 분석 Agent
 
+## 🚀 대시보드 바로가기
+
+[**지역별 고령화·의료 인프라 분석 대시보드 열기**](https://hsc-class01.github.io/Yc_oldage/)
+
+[최신 자동 분석 보고서 보기](https://hsc-class01.github.io/Yc_oldage/report.html)
+
+
 KOSIS OpenAPI 자료를 수집해 전국 시군구의 고령인구, 의료기관, 병상 공급 현황을 연도별로 비교하는 프로젝트입니다.
 
 ## 수집 범위
@@ -68,7 +75,7 @@ KOSIS OpenAPI 자료를 수집해 전국 시군구의 고령인구, 의료기관
 
 ## 자동 분석 보고서
 
-- `src/build_report.py`가 최신 연도 기준 전국 요약, 데이터 커버리지, 의료 인프라 취약 후보 상위 10개, 점수 산출 방법과 해석상 한계를 생성합니다.
+- `src/build_report.py`가 최신 연도 전국 요약, 전년 대비 변화, 시도별 요약, 지역 간 P90-P10 분포, 의료 인프라 취약 후보 상위 10개와 주요 점수 구성요인을 생성합니다.\n- 전년 대비 변화는 동일 행정구역 코드 기준으로 계산합니다. 주요 점수 구성요인은 통계적 기여 신호이며 인과관계를 의미하지 않습니다.
 - Markdown 원문: `reports/latest.md`
 - GitHub Pages 보고서: `docs/report.html`
 - 월간 데이터 갱신과 수동 분석 재실행 시 보고서도 함께 갱신됩니다.
@@ -82,4 +89,4 @@ KOSIS OpenAPI 자료를 수집해 전국 시군구의 고령인구, 의료기관
 - Map boundary source: 2023 si/gun/gu GeoJSON from [KnellBalm/kr-admin-geojson](https://github.com/KnellBalm/kr-admin-geojson), based on National Spatial Data Infrastructure Portal boundaries. Legacy Jeollabuk-do boundary codes are normalized to the current KOSIS prefix for display.
 - The analysis workflow mirrors the processed CSV into `docs/data/`, so the static dashboard can load its data without a backend.
 - To publish the page, open repository **Settings → Pages → Build and deployment**, choose **Deploy from a branch**, select branch **main** and folder **/docs**, then save.
-- Expected project-site address after Pages is enabled: `https://hsc-class01.github.io/Yc_aiagent/`
+- Expected project-site address after Pages is enabled: `https://hsc-class01.github.io/Yc_oldage/`
