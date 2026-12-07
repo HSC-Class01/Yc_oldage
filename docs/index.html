@@ -31,7 +31,9 @@
     .footer{display:flex;justify-content:space-between;gap:12px;color:var(--muted);font-size:11px;margin-top:20px}
     .empty{padding:30px;text-align:center;color:var(--muted);font-size:13px}
     .map-panel{margin:16px 0}.map-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0 12px}.map-tools label{font-size:12px;color:var(--muted);font-weight:700}.map-tools select{height:36px;border:1px solid var(--line);border-radius:9px;padding:0 10px;background:#fff;color:var(--ink)}#regionalMap{height:520px;border-radius:12px;background:#eef2f7;z-index:1}.map-legend{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:10px;font-size:11px;color:var(--muted)}.legend-gradient{width:150px;height:9px;border-radius:99px;background:linear-gradient(90deg,#e8eef8,#9db8ee,#4776cf,#183b86)}.map-status{font-size:12px;color:var(--muted)}@media(max-width:600px){#regionalMap{height:400px}}
-    @media(max-width:1000px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.layout,.bottom{grid-template-columns:1fr}}
+
+    .assistant-panel{margin:16px 0}.chat-log{display:flex;flex-direction:column;gap:10px;max-height:420px;overflow:auto;padding:8px 2px}.chat-msg{max-width:92%;padding:12px 14px;border-radius:14px;font-size:13px;line-height:1.65;white-space:pre-wrap}.chat-msg.user{align-self:flex-end;background:#315efb;color:white}.chat-msg.bot{align-self:flex-start;background:#f1f5fb;color:#17243a;border:1px solid #e6ebf2}.chat-compose{display:flex;gap:8px;margin-top:12px}.chat-compose input{flex:1;min-width:0;height:44px;border:1px solid var(--line);border-radius:11px;padding:0 13px;font:inherit}.chat-compose button,.suggestions button{border:0;border-radius:10px;background:#315efb;color:white;padding:0 17px;font-weight:700;cursor:pointer}.suggestions{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}.suggestions button{background:#eef2ff;color:#315efb;padding:8px 10px;font-size:11px}.chat-foot{font-size:11px;color:var(--muted);margin-top:8px}
+\n    @media(max-width:1000px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.layout,.bottom{grid-template-columns:1fr}}
     @media(max-width:600px){.shell{padding:20px 14px 40px}.top{display:block}.stamp{display:inline-block;margin-top:10px}.grid{grid-template-columns:1fr 1fr}.k-value{font-size:23px}.filters a{margin-left:0}.filters select,.filters input{flex:1;min-width:130px}}
   </style>
 </head>
@@ -90,7 +92,15 @@
     </article>
   </section>
 
-  <div class="notice"><b>해석 시 주의:</b> 의료기관 수는 매년 4분기 기준이며 인구·병상 자료는 연간 통계입니다. 병상 통계는 일부 지역에서 시 단위로만 공표되어 하위 구에 배분하지 않았습니다. 결측값은 0개를 뜻하지 않습니다. 취약 점수는 지역 간 추가 조사가 필요한 후보를 찾기 위한 탐색 지표이며, 의료 접근성의 확정 판정이 아닙니다.</div>
+
+  <section class="card assistant-panel">
+    <div class="card-head"><div><h2>통계 데이터 AI 분석 도우미</h2><div class="hint">별도 유료 AI API 없이 저장된 통계 CSV를 조회하고 계산하는 무료 질의응답 기능입니다.</div></div><span class="pill">무료 데이터 분석</span></div>
+    <div id="chatLog" class="chat-log" aria-live="polite"><div class="chat-msg bot">안녕하세요! 저장된 시군구 통계를 바탕으로 질문에 답할게요. 예: “서울 고령화율 상위 5곳”, “병상 공급이 낮은 지역”, “강남구 전년 대비 변화”</div></div>
+    <div class="chat-compose"><input id="chatInput" type="text" placeholder="지역이나 분석 질문을 입력하세요" aria-label="분석 질문"><button id="chatSend" type="button">질문하기</button></div>
+    <div class="suggestions"><button type="button" data-q="서울 고령화율 상위 5곳">서울 고령화율 상위 5곳</button><button type="button" data-q="전국 병상 공급이 낮은 지역 10곳">병상 공급 취약 지역</button><button type="button" data-q="경기도 의료기관 공급 상위 5곳">경기도 의료기관 공급 상위 5곳</button><button type="button" data-q="강남구 전년 대비 변화">강남구 전년 대비 변화</button></div>
+    <div class="chat-foot">안내: 이 기능은 규칙 기반 통계 질의 도우미이며 생성형 대규모 언어모델은 아닙니다. 답변은 저장된 CSV의 수치에 한정됩니다.</div>
+  </section>
+\n  <div class="notice"><b>해석 시 주의:</b> 의료기관 수는 매년 4분기 기준이며 인구·병상 자료는 연간 통계입니다. 병상 통계는 일부 지역에서 시 단위로만 공표되어 하위 구에 배분하지 않았습니다. 결측값은 0개를 뜻하지 않습니다. 취약 점수는 지역 간 추가 조사가 필요한 후보를 찾기 위한 탐색 지표이며, 의료 접근성의 확정 판정이 아닙니다.</div>
   <div class="footer"><span>자료: KOSIS · 건강보험심사평가원 통계</span><span>HSC-Class01 / Yc_aiagent</span></div>
 </div>
 
@@ -238,7 +248,38 @@ function drawFacilities(rows){
   if(facilityChart)facilityChart.destroy();
   facilityChart=new Chart(document.getElementById("facilityChart"),{type:"bar",data:{labels:sums.map(x=>x.label),datasets:[{data:sums.map(x=>x.value),backgroundColor:["#315efb","#5c7cfa","#0d9488","#49b7aa","#e6a23c","#e35d8f","#9b7de5","#7294bd","#4b9ca6","#c28b56","#7c8da6"],borderRadius:5}]},options:{indexAxis:"y",responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:"#edf1f6"}},y:{grid:{display:false}}}}});
 }
-async function init(){
+
+function chatAdd(text,who){const log=document.getElementById("chatLog");const el=document.createElement("div");el.className="chat-msg "+who;el.textContent=text;log.appendChild(el);log.scrollTop=log.scrollHeight;}
+function chatAnswer(q){
+  const query=q.toLowerCase();const year=Number(document.getElementById("year").value)||2025;
+  let rows=allRows.filter(r=>Number(r.year)===year);
+  const provMatch=Object.entries(provinceNames).find(([code,name])=>query.includes(name.replace(/특별자치도|특별자치시|특별시|광역시/g,""))||query.includes(name));
+  if(provMatch)rows=rows.filter(r=>String(r.region_prefix)===provMatch[0]);
+  const regionMatch=rows.find(r=>query.includes(String(r.region_name).toLowerCase()));
+  const topN=(query.match(/상위\\s*(\\d+)/)||query.match(/(\\d+)곳/));const n=topN?Math.min(20,Number(topN[1])):5;
+  if(regionMatch&&/(전년|작년|변화|증감)/.test(query)){
+    const prev=allRows.find(r=>String(r.region_code)===String(regionMatch.region_code)&&Number(r.year)===year-1);
+    if(!prev)return year+"년 "+regionMatch.region_name+"의 전년도 비교 자료가 없습니다.";
+    const metrics=[["고령화율","elderly_ratio_pct","%p"],["고령인구 1만 명당 의료기관","institutions_per_10000_elderly","개"],["인구 1천 명당 병상","beds_per_1000","개"]];
+    return year+"년 "+provinceOf(regionMatch)+" "+regionMatch.region_name+" 전년 대비 변화\\n"+metrics.map(([label,key,unit])=>{const a=num(prev[key]),b=num(regionMatch[key]);return label+": "+fmt(a,2)+" → "+fmt(b,2)+" ("+(a===null||b===null?"비교 불가":(b-a>=0?"+":"")+fmt(b-a,2)+unit)+")";}).join("\\n");
+  }
+  let key=null,label="",desc="";
+  if(/고령화|고령인구 비율/.test(query)){key="elderly_ratio_pct";label="고령인구 비율";desc="높은 순";}
+  else if(/병상/.test(query)){key="beds_per_1000";label="인구 1천 명당 병상 수";desc=/낮|부족|취약/.test(query)?"낮은 순":"높은 순";}
+  else if(/의료기관|기관 수/.test(query)){key="institutions_per_10000_elderly";label="고령인구 1만 명당 의료기관 수";desc=/낮|부족|취약/.test(query)?"낮은 순":"높은 순";}
+  else if(/취약|불균형/.test(query)){key="vulnerability_score";label="취약 점수";desc="높은 순";}
+  if(!key){return "질문을 통계 항목에 맞춰 조금 더 구체적으로 입력해 주세요. 예를 들어 “서울 고령화율 상위 5곳”, “병상 공급이 낮은 지역”, “강남구 전년 대비 변화”라고 질문할 수 있어요."}
+  const reverse=desc==="낮은 순";rows=rows.filter(r=>num(r[key])!==null).sort((a,b)=>reverse?num(a[key])-num(b[key]):num(b[key])-num(a[key]));
+  if(!rows.length)return "선택한 조건에 해당하는 공표 데이터가 없습니다. 다른 지역이나 연도를 선택해 주세요.";
+  const head=rows.slice(0,n).map((r,i)=>(i+1)+". "+provinceOf(r)+" "+r.region_name+" — "+fmt(num(r[key]),2)+(key==="elderly_ratio_pct"?"%":"")).join("\\n");
+  return year+"년 "+(provMatch?provinceMatchName(provMatch[0]):"전국")+" "+label+" "+desc+" 결과입니다.\\n"+head+"\\n\\n참고: 병상 자료는 일부 시군구에서 미공표일 수 있으며, 결측은 0을 의미하지 않습니다.";
+}
+function provinceMatchName(code){return provinceNames[code]||code;}
+function submitChat(){const input=document.getElementById("chatInput");const q=input.value.trim();if(!q)return;chatAdd(q,"user");input.value="";chatAdd(chatAnswer(q),"bot");}
+document.getElementById("chatSend").addEventListener("click",submitChat);
+document.getElementById("chatInput").addEventListener("keydown",e=>{if(e.key==="Enter")submitChat();});
+document.querySelectorAll(".suggestions button").forEach(b=>b.addEventListener("click",()=>{document.getElementById("chatInput").value=b.dataset.q;submitChat();}));
+\nasync function init(){
   try{
     const response=await fetch("data/regional_healthcare_indicators_2016_2025.csv");
     if(!response.ok)throw new Error("CSV 파일을 불러오지 못했습니다.");
