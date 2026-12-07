@@ -1,4 +1,4 @@
-"""Merge population, HIRA facility counts, and bed supply into regional indicators and dashboard assets."""
+"""Merge regional healthcare data, publish dashboard assets, and generate the annual analysis report."""
 from __future__ import annotations
 
 import json
