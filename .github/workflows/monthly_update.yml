@@ -52,14 +52,16 @@ jobs:
         run: python -m src.collect_beds
       - name: Build merged regional indicators
         run: python -m src.build_analysis
-      - name: Commit refreshed datasets
+      - name: Build annual regional healthcare report
+        run: python -m src.build_report
+      - name: Commit refreshed datasets and report
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f data/raw/population_by_sigungu_2016_2025.csv data/raw/population_collection_audit.json
           git add -f data/raw/hira_facility_counts_q4_2016_2025.csv data/raw/hira_facility_counts_audit.json
           git add -f data/raw/beds_by_sigungu_2016_2025.csv data/raw/beds_collection_audit.json
-          git add -f data/processed/regional_healthcare_indicators_2016_2025.csv data/processed/merge_audit.json docs/data/regional_healthcare_indicators_2016_2025.csv
+          git add -f data/processed/regional_healthcare_indicators_2016_2025.csv data/processed/merge_audit.json docs/data/regional_healthcare_indicators_2016_2025.csv reports/latest.md docs/report.html
           if git diff --cached --quiet; then
             echo "No dataset changes to commit."
           else
