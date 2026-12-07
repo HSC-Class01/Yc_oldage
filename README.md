@@ -91,3 +91,15 @@ KOSIS OpenAPI 자료를 수집해 전국 시군구의 고령인구, 의료기관
 - The analysis workflow mirrors the processed CSV into `docs/data/`, so the static dashboard can load its data without a backend.
 - To publish the page, open repository **Settings → Pages → Build and deployment**, choose **Deploy from a branch**, select branch **main** and folder **/docs**, then save.
 - Expected project-site address after Pages is enabled: `https://hsc-class01.github.io/Yc_oldage/`
+
+
+## 브라우저 내장형 AI 대화 도우미
+
+- 대시보드의 AI 도우미는 WebLLM을 이용해 Qwen2.5 1.5B Instruct 모델을 사용자 브라우저 안에서 실행합니다.
+- 별도 OpenAI/Gemini API 키, 유료 토큰 과금, 백엔드 AI 서버가 필요하지 않습니다.
+- 첫 사용 시 모델 파일을 내려받고 브라우저 캐시에 저장합니다. 실행 중에는 기기의 GPU와 메모리를 사용합니다.
+- WebGPU를 지원하는 최신 Chrome 또는 Edge가 필요합니다. GPU 성능과 브라우저 지원 여부에 따라 모델 실행이 불가능하거나 느릴 수 있습니다.
+- 대화 기록은 해당 브라우저의 로컬 저장소에 저장되며 대화 초기화 버튼으로 지울 수 있습니다.
+- 모델은 대화 문장을 생성하고, 통계 수치·순위는 저장된 CSV에서 조회한 근거를 바탕으로 답하도록 구성했습니다. 미공표값은 0으로 취급하지 않습니다.
+- 구현 파일: `docs/js/ai-assistant.js`
+- 기술 문서: [WebLLM 시작하기](https://webllm.mlc.ai/docs/user/get_started.html), [기본 사용법](https://webllm.mlc.ai/docs/user/basic_usage.html)
