@@ -151,11 +151,12 @@ function selectedRows(){
   return allRows.filter(r=>String(r.year)===y&&(p==="all"||String(r.region_prefix)===p)&&(!q||String(r.region_name).toLowerCase().includes(q)));
 }
 
+function normalizedBoundaryCode(feature){const raw=String(feature.properties.SIG_CD||"").padStart(5,"0");return raw.startsWith("45")?"52"+raw.slice(2):raw;}
 function mapMetricLabel(key){
   return key==="elderly_ratio_pct"?"고령인구 비율":key==="institutions_per_10000_elderly"?"고령인구 1만 명당 의료기관":"인구 1천 명당 병상 수";
 }
 function mapFeatureStyle(feature){
-  const code=String(feature.properties.SIG_CD||"").padStart(5,"0");
+  const code=normalizedBoundaryCode(feature);
   const row=allRows.find(r=>String(r.region_code).padStart(5,"0")===code&&String(r.year)===document.getElementById("year").value);
   const metric=document.getElementById("mapMetric").value;
   const val=row?num(row[metric]):null;
