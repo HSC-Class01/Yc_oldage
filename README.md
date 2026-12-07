@@ -70,6 +70,8 @@ KOSIS OpenAPI 자료를 수집해 전국 시군구의 고령인구, 의료기관
 
 - Dashboard source: `docs/index.html`
 - Dashboard data: `docs/data/regional_healthcare_indicators_2016_2025.csv`
+- Interactive map: Leaflet choropleth by si/gun/gu for elderly ratio, facilities per 10,000 elderly residents, and beds per 1,000 population.
+- Map boundary source: 2023 si/gun/gu GeoJSON from [KnellBalm/kr-admin-geojson](https://github.com/KnellBalm/kr-admin-geojson), based on National Spatial Data Infrastructure Portal boundaries. Legacy Jeollabuk-do boundary codes are normalized to the current KOSIS prefix for display.
 - The analysis workflow mirrors the processed CSV into `docs/data/`, so the static dashboard can load its data without a backend.
 - To publish the page, open repository **Settings → Pages → Build and deployment**, choose **Deploy from a branch**, select branch **main** and folder **/docs**, then save.
 - Expected project-site address after Pages is enabled: `https://hsc-class01.github.io/Yc_aiagent/`
