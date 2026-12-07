@@ -6,6 +6,8 @@ const API="https://yc-oldage-gemini.vercel.app/api/chat";
 let messages=[];try{messages=JSON.parse(localStorage.getItem(KEY)||"[]");}catch(_){}
 const log=$("chatLog"),input=$("chatInput"),sendButton=$("chatSend"),status=document.querySelector(".ai-status");
 if(!log||!input||!sendButton)return;
+sendButton.disabled=false;
+sendButton.removeAttribute("disabled");
 function save(){try{localStorage.setItem(KEY,JSON.stringify(messages.slice(-24)));}catch(_){}}
 function render(){
  log.replaceChildren();
