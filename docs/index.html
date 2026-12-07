@@ -48,6 +48,14 @@
     <div class="stamp">분석 기간 · 2016–2025<br><span id="updated">데이터 불러오는 중</span></div>
   </header>
 
+  <section class="card assistant-panel">
+    <div class="card-head"><div><h2>통계 데이터 AI 분석 도우미</h2><div class="hint">별도 유료 AI API 없이 저장된 통계 CSV를 조회하고 계산하는 무료 질의응답 기능입니다.</div></div><span class="pill">무료 데이터 분석</span></div>
+    <div id="chatLog" class="chat-log" aria-live="polite"><div class="chat-msg bot">안녕하세요! 저장된 시군구 통계를 바탕으로 질문에 답할게요. 예: “서울 고령화율 상위 5곳”, “병상 공급이 낮은 지역”, “강남구 전년 대비 변화”</div></div>
+    <div class="chat-compose"><input id="chatInput" type="text" placeholder="지역이나 분석 질문을 입력하세요" aria-label="분석 질문"><button id="chatSend" type="button">질문하기</button></div>
+    <div class="suggestions"><button type="button" data-q="서울 고령화율 상위 5곳">서울 고령화율 상위 5곳</button><button type="button" data-q="전국 병상 공급이 낮은 지역 10곳">병상 공급 취약 지역</button><button type="button" data-q="경기도 의료기관 공급 상위 5곳">경기도 의료기관 공급 상위 5곳</button><button type="button" data-q="강남구 전년 대비 변화">강남구 전년 대비 변화</button></div>
+    <div class="chat-foot">안내: 이 기능은 규칙 기반 통계 질의 도우미이며 생성형 대규모 언어모델은 아닙니다. 답변은 저장된 CSV의 수치에 한정됩니다.</div>
+  </section>
+
   <section class="filters">
     <div><label for="year">기준 연도</label><select id="year"></select></div>
     <div><label for="province">지역</label><select id="province"><option value="all">전국</option></select></div>
@@ -93,13 +101,6 @@
   </section>
 
 
-  <section class="card assistant-panel">
-    <div class="card-head"><div><h2>통계 데이터 AI 분석 도우미</h2><div class="hint">별도 유료 AI API 없이 저장된 통계 CSV를 조회하고 계산하는 무료 질의응답 기능입니다.</div></div><span class="pill">무료 데이터 분석</span></div>
-    <div id="chatLog" class="chat-log" aria-live="polite"><div class="chat-msg bot">안녕하세요! 저장된 시군구 통계를 바탕으로 질문에 답할게요. 예: “서울 고령화율 상위 5곳”, “병상 공급이 낮은 지역”, “강남구 전년 대비 변화”</div></div>
-    <div class="chat-compose"><input id="chatInput" type="text" placeholder="지역이나 분석 질문을 입력하세요" aria-label="분석 질문"><button id="chatSend" type="button">질문하기</button></div>
-    <div class="suggestions"><button type="button" data-q="서울 고령화율 상위 5곳">서울 고령화율 상위 5곳</button><button type="button" data-q="전국 병상 공급이 낮은 지역 10곳">병상 공급 취약 지역</button><button type="button" data-q="경기도 의료기관 공급 상위 5곳">경기도 의료기관 공급 상위 5곳</button><button type="button" data-q="강남구 전년 대비 변화">강남구 전년 대비 변화</button></div>
-    <div class="chat-foot">안내: 이 기능은 규칙 기반 통계 질의 도우미이며 생성형 대규모 언어모델은 아닙니다. 답변은 저장된 CSV의 수치에 한정됩니다.</div>
-  </section>
 \n  <div class="notice"><b>해석 시 주의:</b> 의료기관 수는 매년 4분기 기준이며 인구·병상 자료는 연간 통계입니다. 병상 통계는 일부 지역에서 시 단위로만 공표되어 하위 구에 배분하지 않았습니다. 결측값은 0개를 뜻하지 않습니다. 취약 점수는 지역 간 추가 조사가 필요한 후보를 찾기 위한 탐색 지표이며, 의료 접근성의 확정 판정이 아닙니다.</div>
   <div class="footer"><span>자료: KOSIS · 건강보험심사평가원 통계</span><span>HSC-Class01 / Yc_aiagent</span></div>
 </div>
@@ -256,7 +257,7 @@ function chatAnswer(q){
   const provMatch=Object.entries(provinceNames).find(([code,name])=>query.includes(name.replace(/특별자치도|특별자치시|특별시|광역시/g,""))||query.includes(name));
   if(provMatch)rows=rows.filter(r=>String(r.region_prefix)===provMatch[0]);
   const regionMatch=rows.find(r=>query.includes(String(r.region_name).toLowerCase()));
-  const topN=(query.match(/상위\\s*(\\d+)/)||query.match(/(\\d+)곳/));const n=topN?Math.min(20,Number(topN[1])):5;
+  const topN=(query.match(/상위\s*(\d+)/)||query.match(/(\d+)곳/));const n=topN?Math.min(20,Number(topN[1])):5;
   if(regionMatch&&/(전년|작년|변화|증감)/.test(query)){
     const prev=allRows.find(r=>String(r.region_code)===String(regionMatch.region_code)&&Number(r.year)===year-1);
     if(!prev)return year+"년 "+regionMatch.region_name+"의 전년도 비교 자료가 없습니다.";
