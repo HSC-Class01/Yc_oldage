@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - "src/build_analysis.py"
+      - "src/build_report.py"
 
 permissions:
   contents: write
