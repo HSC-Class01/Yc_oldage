@@ -182,7 +182,7 @@ async function initMap(){
     if(!res.ok)throw new Error("행정구역 경계 요청 실패");
     const geo=await res.json();
     boundaryLayer=L.geoJSON(geo,{style:mapFeatureStyle,onEachFeature:(feature,layer)=>{
-      const code=String(feature.properties.SIG_CD||"").padStart(5,"0");
+      const code=normalizedBoundaryCode(feature);
       const full=feature.properties.FULL_NM||feature.properties.SIG_KOR_NM||code;
       layer.bindTooltip(full,{sticky:true});
       layer.on("click",()=>{
