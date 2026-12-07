@@ -155,6 +155,10 @@ def main() -> None:
     )
     print(json.dumps(audit, ensure_ascii=False))
 
+    # Generate the annual narrative report whenever analysis is rebuilt.
+    from src.build_report import main as build_report
+    build_report()
+
 
 if __name__ == "__main__":
     main()
