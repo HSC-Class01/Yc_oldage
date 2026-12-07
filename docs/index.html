@@ -280,7 +280,8 @@ function submitChat(){const input=document.getElementById("chatInput");const q=i
 document.getElementById("chatSend").addEventListener("click",submitChat);
 document.getElementById("chatInput").addEventListener("keydown",e=>{if(e.key==="Enter")submitChat();});
 document.querySelectorAll(".suggestions button").forEach(b=>b.addEventListener("click",()=>{document.getElementById("chatInput").value=b.dataset.q;submitChat();}));
-\nasync function init(){
+
+async function init(){
   try{
     const response=await fetch("data/regional_healthcare_indicators_2016_2025.csv");
     if(!response.ok)throw new Error("CSV 파일을 불러오지 못했습니다.");
