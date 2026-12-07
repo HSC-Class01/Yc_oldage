@@ -121,6 +121,11 @@ def main() -> None:
     target = out / "regional_healthcare_indicators_2016_2025.csv"
     merged.to_csv(target, index=False, encoding="utf-8-sig")
 
+    # GitHub Pages serves only the docs/ directory, so mirror the dashboard CSV there.
+    dashboard_data = Path("docs/data")
+    dashboard_data.mkdir(parents=True, exist_ok=True)
+    merged.to_csv(dashboard_data / target.name, index=False, encoding="utf-8-sig")
+
     audit = {
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "population_rows_before_filter": population_rows_before_filter,
