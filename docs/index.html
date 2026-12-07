@@ -95,7 +95,9 @@ const typeColumns=[
   ["상급종합병원","상급종합병원"],["종합병원","종합병원"],["병원","병원"],
   ["요양병원","요양병원"],["정신병원","정신병원"],["의원","의원"],
   ["치과병원","치과병원"],["치과의원","치과의원"],["한방병원","한방병원"],
-  ["한의원","한의원"],["약국","약국"]
+  ["한의원","한의원"],["약국","약국"],["보건소","보건소"],
+  ["보건의료원","보건의료원"],["보건지소","보건지소"],
+  ["보건진료소","보건진료소"],["조산원","조산원"]
 ];
 let allRows=[], scatterChart=null, trendChart=null, facilityChart=null;
 
@@ -146,7 +148,7 @@ function update(){
   drawScatter(rows);drawTrend();drawRanking(rows);drawFacilities(rows);
 }
 function drawScatter(rows){
-  const pts=rows.filter(r=>num(r.elderly_ratio_pct)!==null&&num(r.beds_per_1000)!==null).map(r=>({x:num(r.elderly_ratio_pct),y:num(r.beds_per_1000),name:r.region_name,region:provinceOf(r)}));
+  const pts=rows.filter(r=>num(r.elderly_ratio_pct)!==null&&num(r.beds_per_1000)!==null).map(r=>({x:num(r.elderly_ratio_pct),y:num(r.beds_per_1000),name:provinceOf(r)+" "+r.region_name,region:provinceOf(r)}));
   if(scatterChart)scatterChart.destroy();
   scatterChart=new Chart(document.getElementById("scatter"),{type:"scatter",data:{datasets:[{label:"시군구",data:pts,backgroundColor:"rgba(49,94,251,.62)",borderColor:"#315efb",pointRadius:5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.raw.name+": 고령화율 "+fmt(c.raw.x)+"%, 병상 "+fmt(c.raw.y)+"개/천 명"}}},scales:{x:{title:{display:true,text:"고령인구 비율 (%)"},grid:{color:"#edf1f6"}},y:{title:{display:true,text:"인구 천 명당 병상 수"},grid:{color:"#edf1f6"}}}}});
 }
@@ -170,7 +172,7 @@ function drawRanking(rows){
   const ranked=complete.map(r=>({r,score:100*(.4*elderly(num(r.elderly_ratio_pct))+.3*facilities(num(r.institutions_per_10000_elderly))+.3*beds(num(r.beds_per_1000)))})).sort((a,b)=>b.score-a.score).slice(0,10);
   const body=document.getElementById("ranking");
   if(!ranked.length){body.innerHTML='<tr><td colspan="5" class="empty">세 지표가 모두 있는 지역이 없습니다.</td></tr>';return;}
-  body.innerHTML=ranked.map((x,i)=>'<tr><td><span class="rank">'+(i+1)+'</span>'+esc(x.r.region_name)+'</td><td><b>'+fmt(x.score,0)+'</b></td><td>'+fmt(num(x.r.elderly_ratio_pct))+'%</td><td>'+fmt(num(x.r.institutions_per_10000_elderly))+'</td><td>'+fmt(num(x.r.beds_per_1000))+'</td></tr>').join("");
+  body.innerHTML=ranked.map((x,i)=>'<tr><td><span class="rank">'+(i+1)+'</span>'+esc(provinceOf(x.r)+" "+x.r.region_name)+'</td><td><b>'+fmt(x.score,0)+'</b></td><td>'+fmt(num(x.r.elderly_ratio_pct))+'%</td><td>'+fmt(num(x.r.institutions_per_10000_elderly))+'</td><td>'+fmt(num(x.r.beds_per_1000))+'</td></tr>').join("");
 }
 function drawFacilities(rows){
   const sums=typeColumns.map(([label,key])=>({label,value:rows.reduce((s,r)=>s+(num(r[key])||0),0)})).filter(x=>x.value>0);
