@@ -17,9 +17,9 @@
   const val=v=>v===null||v===undefined||v===""?null:Number(v);
   const fmt=(v,d=2)=>val(v)===null||!Number.isFinite(val(v))?"미공표":val(v).toLocaleString("ko-KR",{maximumFractionDigits:d});
   const aliases=[["11",["서울","서울특별시"]],["26",["부산","부산광역시"]],["27",["대구","대구광역시"]],["28",["인천","인천광역시"]],["29",["광주","광주광역시"]],["30",["대전","대전광역시"]],["31",["울산","울산광역시"]],["36",["세종","세종특별자치시"]],["41",["경기","경기도"]],["43",["충북","충청북도"]],["44",["충남","충청남도"]],["46",["전남","전라남도"]],["47",["경북","경상북도"]],["48",["경남","경상남도"]],["50",["제주","제주특별자치도"]],["51",["강원","강원특별자치도"]],["52",["전북","전북특별자치도"]]];
-  const pct=(rows,key,invert)=>{const vals=rows.map(r=>Number(r[key])).filter(Number.isFinite).sort((a,b)=>a-b);return v=>{if(!Number.isFinite(v)||!vals.length)return null;let lo=0,hi=vals.length;while(lo<hi){const mid=(lo+hi)>>1;if(vals[mid]<=v)lo=mid+1;else hi=mid;}const p=vals.length<=1?.5:(lo-1)/(vals.length-1);return invert?1-p:p;};};
+  const pct=(rows,key,invert)=>{const vals=rows.map(r=>val(r[key])).filter(Number.isFinite).sort((a,b)=>a-b);return v=>{if(!Number.isFinite(v)||!vals.length)return null;let lo=0,hi=vals.length;while(lo<hi){const mid=(lo+hi)>>1;if(vals[mid]<=v)lo=mid+1;else hi=mid;}const p=vals.length<=1?.5:(lo-1)/(vals.length-1);return invert?1-p:p;};};
   function evidence(question){
-    const recent=history.filter(m=>m.role==="user").slice(-3).map(m=>m.content).join(" ");
+    const recent=history.slice(-5).map(m=>m.content).join(" ");
     const q=(recent+" "+question).toLowerCase();
     const ym=q.match(/20(?:1[6-9]|2[0-5])/g), year=ym?Number(ym[ym.length-1]):Number($("year").value||2025);
     let rows=allRows.filter(r=>Number(r.year)===year);
@@ -38,17 +38,17 @@
         const low=/낮|부족|취약|하위|적은/.test(q), valid=rows.filter(r=>Number.isFinite(val(r[metric[1]])));
         valid.sort((a,b)=>low?Number(a[metric[1]])-Number(b[metric[1]]):Number(b[metric[1]])-Number(a[metric[1]]));
         lines.push((prov?prov[1][0]:"전국")+" "+year+"년 "+metric[0]+" "+(low?"낮은":"높은")+" 순 12개:");
-        valid.slice(0,12).forEach((r,i)=>lines.push((i+1)+". "+provinceOf(r)+" "+r.region_name+" — "+fmt(r[metric[1]])+metric[2]));
+        valid.slice(0,12).forEach((r,i)=>lines.push((i+1)+". "+provinceOf(r)+" "+r.region_name+" — "+metric[0]+" "+fmt(r[metric[1]])+metric[2]+" | 고령화 "+fmt(r.elderly_ratio_pct)+"% | 기관/1만 노인 "+fmt(r.institutions_per_10000_elderly)+" | 병상/천 명 "+fmt(r.beds_per_1000)));
       } else {
         const valid=rows.map(r=>val(r.elderly_ratio_pct)).filter(Number.isFinite);
         lines.push("분석 범위 "+(prov?prov[1][0]:"전국")+" "+year+"년: "+rows.length+"개 지역, 평균 고령화율 "+fmt(valid.length?valid.reduce((a,b)=>a+b,0)/valid.length:null)+"%.");
       }
     }
     if(/취약|불균형|종합/.test(q)){
-      const complete=rows.filter(r=>["elderly_ratio_pct","institutions_per_10000_elderly","beds_per_1000"].every(k=>Number.isFinite(Number(r[k]))));
+      const complete=rows.filter(r=>["elderly_ratio_pct","institutions_per_10000_elderly","beds_per_1000"].every(k=>Number.isFinite(val(r[k]))));
       if(complete.length){const e=pct(complete,"elderly_ratio_pct",false),h=pct(complete,"institutions_per_10000_elderly",true),b=pct(complete,"beds_per_1000",true);
         lines.push("종합 취약 후보 점수: 고령화율 40%, 의료기관 공급 30%, 병상 공급 30% 백분위 가중합. 탐색 지표이지 의료 접근성 확정판정이나 인과관계가 아님.");
-        complete.map(r=>({r,s:100*(.4*e(Number(r.elderly_ratio_pct))+.3*h(val(r.institutions_per_10000_elderly))+.3*b(val(r.beds_per_1000)))})).sort((a,b)=>b.s-a.s).slice(0,10).forEach((x,i)=>lines.push((i+1)+". "+provinceOf(x.r)+" "+x.r.region_name+" — "+fmt(x.s,1)+"점; 고령화 "+fmt(x.r.elderly_ratio_pct)+"%; 기관 "+fmt(x.r.institutions_per_10000_elderly)+"; 병상 "+fmt(x.r.beds_per_1000)));
+        complete.map(r=>({r,s:100*(.4*e(val(r.elderly_ratio_pct))+.3*h(val(r.institutions_per_10000_elderly))+.3*b(val(r.beds_per_1000)))})).sort((a,b)=>b.s-a.s).slice(0,10).forEach((x,i)=>lines.push((i+1)+". "+provinceOf(x.r)+" "+x.r.region_name+" — "+fmt(x.s,1)+"점; 고령화 "+fmt(x.r.elderly_ratio_pct)+"%; 기관 "+fmt(x.r.institutions_per_10000_elderly)+"; 병상 "+fmt(x.r.beds_per_1000)));
       }
     }
     return lines.join("\n");
