@@ -65,3 +65,11 @@ KOSIS OpenAPI 자료를 수집해 전국 시군구의 고령인구, 의료기관
 ## 주의사항
 
 병상 지표는 KOSIS 원 통계표의 공표 범위에 따라 일부 시군구 값이 비어 있을 수 있습니다. 결측은 병상이 0개라는 뜻이 아닙니다. 의료기관 수, 병상 수, 인구 자료의 기준 시점과 정의가 다를 수 있으므로 비교할 때 원자료의 주석과 기준을 함께 확인해야 합니다.
+
+## Dashboard
+
+- Dashboard source: `docs/index.html`
+- Dashboard data: `docs/data/regional_healthcare_indicators_2016_2025.csv`
+- The analysis workflow mirrors the processed CSV into `docs/data/`, so the static dashboard can load its data without a backend.
+- To publish the page, open repository **Settings → Pages → Build and deployment**, choose **Deploy from a branch**, select branch **main** and folder **/docs**, then save.
+- Expected project-site address after Pages is enabled: `https://hsc-class01.github.io/Yc_aiagent/`
